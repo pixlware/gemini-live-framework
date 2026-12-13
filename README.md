@@ -41,6 +41,7 @@ The `Orchestrator` runs three concurrent pipelines around a single Gemini Live s
 - **Web voice agents** over a FastAPI WebSocket (binary audio + JSON events).
 - **Phone voice agents** over the Exotel Voicebot Applet protocol.
 - **Phone voice agents** over Twilio Media Streams.
+- **Phone voice agents** over Vobiz Media Streams.
 - **Tool-driven agents** with blocking and non-blocking function calling, deduplication, and cancellation.
 - **Anything else** — wire a custom transport by subclassing `BaseTransport`.
 
@@ -94,7 +95,7 @@ async def media_stream(websocket: WebSocket) -> None:
     await orchestrator.start()
 ```
 
-Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mono audio plus JSON events (`transcript`, `interruption`, `turn_complete`, `voice_activity`, `event`).
+Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mono audio plus JSON events (`transcript`, `interruption`, `turn_complete`, `voice_activity`, `turn_state`, `usage`, `event`).
 
 ## Features
 
@@ -102,7 +103,7 @@ Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mo
 
 **Bidirectional audio streaming** — PCM16 and μ-law, with automatic transcoding and resampling between your client and Gemini.
 
-**Pluggable transports** — Ships with `FastapiTransport` (binary audio + JSON events over WebSocket), `ExotelTransport` (Voicebot Applet protocol), and `TwilioTransport` (Twilio Media Streams protocol). Subclass `BaseTransport` for anything else.
+**Pluggable transports** — Ships with `FastapiTransport` (binary audio + JSON events over WebSocket), `ExotelTransport` (Voicebot Applet protocol), `TwilioTransport` (Twilio Media Streams protocol), and `VobizTransport` (Vobiz Media Streams protocol). Subclass `BaseTransport` for anything else.
 
 ### Conversation control
 
@@ -168,7 +169,7 @@ Only four variables matter to get started (full list below).
 <details>
 <summary><b>Custom transport</b></summary>
 
-Subclass `BaseTransport` and implement two methods: `receive_message` (parse raw WebSocket frames into framework `Data`) and `send_audio` (send already-transcoded audio bytes to the client). Optionally override any of `send_text`, `send_transcript`, `send_interruption`, `send_voice_activity`, `send_turn_complete`, `send_event` — the base class provides no-op defaults.
+Subclass `BaseTransport` and implement two methods: `receive_message` (parse raw WebSocket frames into framework `Data`) and `send_audio` (send already-transcoded audio bytes to the client). Optionally override any of `send_text`, `send_transcript`, `send_interruption`, `send_voice_activity`, `send_turn_complete`, `send_turn_state`, `send_usage`, `send_event` — the base class provides no-op defaults.
 
 The base `BaseTransport.receive()` method already drives the read loop; you do **not** override it. The framework auto-creates audio transcoders so you always see PCM16 16 kHz inbound and can emit whatever format your client expects outbound — `BaseTransport` defaults to PCM16 at 16 kHz inbound and 24 kHz outbound, so you only override `input_audio_*` / `output_audio_*` (`format`, `sample_rate`, `chunk_size`) when your wire format differs.
 
@@ -316,7 +317,7 @@ orchestrator = Orchestrator(
 <summary><b>Transcription, turn tracking & timers</b></summary>
 
 - **`Transcription`** — maintains a `TranscriptEntry` history and fires an `on_transcript` callback. `TranscriptMode.MERGED` fires once per finalized model turn; `STREAMING` fires on every chunk.
-- **`TurnTracker` + `ConversationState`** — a state machine (`INITIAL`, `USER_TALKING`, `MODEL_TALKING`, `WAITING_FOR_MODEL`, `WAITING_FOR_USER`) driven by user/model VAD. Invokes `OrchestratorCallbacks.on_turn_state_change(old, new, ttfb)` on every transition; `ttfb` is the seconds from user end-of-speech to first model audio when entering `WAITING_FOR_USER`, otherwise `None`.
+- **`TurnTracker` + `ConversationState`** — a state machine (`INITIAL`, `USER_TALKING`, `MODEL_TALKING`, `WAITING_FOR_MODEL`, `WAITING_FOR_USER`) driven by user/model VAD. Invokes `OrchestratorCallbacks.on_turn_state_change(old, new, ttfb)` on every transition (and emits `turn_state` over transports that override `send_turn_state`); `ttfb` is the seconds from user end-of-speech to first model audio when entering `MODEL_TALKING`, otherwise `None`.
 - **`Timer`** — async timer with a `name`, sorted trigger points, pause/resume, and max cycles. Used for idle detection and nudge flows; pass a user-idle and/or model-idle `Timer` into the `Orchestrator` and the `TurnTracker` wires them to the conversation state automatically.
 - **`Orchestrator.actions`** — `await orchestrator.actions.trigger_bot_timeout()` forces `WAITING_FOR_USER` when a model-idle timer fires without model audio (e.g. custom nudge flows).
 

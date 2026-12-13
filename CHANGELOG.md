@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.5.3 (2026-12-13)
+
+### Added
+- `VobizTransport` for Vobiz media streaming over WebSocket, supporting μ-law 8 kHz audio streaming (`playAudio`), interruption handling (`clearAudio`), DTMF, and stream event forwarding.
+- First-class `send_turn_state` and `send_usage` transport handlers on `BaseTransport` (no-op defaults) and `FastapiTransport` (emitting `turn_state` and `usage` JSON frames), wired into `Orchestrator` before `on_turn_state_change` and `on_usage_metadata` callbacks.
+- `TurnStateData` (`old_state`, `new_state`, `ttfb`) and `UsageData` (`turn_usage`, `total_usage`) models in `gemini_live.models`. `ConversationState` moved to `gemini_live.models` and re-exported from `gemini_live.turn_tracker` for backwards compatibility.
+
+### Fixed
+- Added `MetricTracker.consume_last_ttfb()` so `MODEL_TALKING` transitions only emit a freshly measured TTFB sample rather than re-emitting a stale TTFB from an earlier turn.
+
 ## 0.5.2 (2026-09-16)
 
 ### Added
