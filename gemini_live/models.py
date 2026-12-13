@@ -12,6 +12,13 @@ class Role(Enum):
     USER = "user"
     MODEL = "model"
 
+class ConversationState(Enum):
+    INITIAL = "initial"
+    USER_TALKING = "user_talking"
+    MODEL_TALKING = "model_talking"
+    WAITING_FOR_MODEL = "waiting_for_model"
+    WAITING_FOR_USER = "waiting_for_user"
+
 class Data(BaseModel):
     pass
 
@@ -74,3 +81,14 @@ class UsageMetadataData(Data):
     thoughts_token_count: int = 0
     tool_use_prompt_token_count: int = 0
     cached_content_token_count: int = 0
+
+
+class TurnStateData(Data):
+    old_state: ConversationState
+    new_state: ConversationState
+    ttfb: Optional[float] = None
+
+
+class UsageData(Data):
+    turn_usage: UsageMetadataData
+    total_usage: UsageMetadataData

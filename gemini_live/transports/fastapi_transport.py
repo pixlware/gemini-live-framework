@@ -12,6 +12,8 @@ from ..models import (
     TextData,
     TranscriptData,
     TurnCompleteData,
+    TurnStateData,
+    UsageData,
     VoiceActivityData,
 )
 
@@ -29,26 +31,30 @@ class FastapiTransport(BaseTransport):
     async def send_audio(self, raw: bytes) -> None:
         await self.websocket.send_bytes(raw)
 
-    async def send_text(self, data: TextData) -> None:
+    async def _send_json(self, msg_type: str, data: Data) -> None:
         self._ensure_connected()
-        await self.websocket.send_json({"type": "text", "data": data.model_dump(mode="json")})
+        await self.websocket.send_json({"type": msg_type, "data": data.model_dump(mode="json")})
+
+    async def send_text(self, data: TextData) -> None:
+        await self._send_json("text", data)
 
     async def send_transcript(self, data: TranscriptData) -> None:
-        self._ensure_connected()
-        await self.websocket.send_json({"type": "transcript", "data": data.model_dump(mode="json")})
+        await self._send_json("transcript", data)
 
     async def send_interruption(self, data: InterruptionData) -> None:
-        self._ensure_connected()
-        await self.websocket.send_json({"type": "interruption", "data": data.model_dump(mode="json")})
+        await self._send_json("interruption", data)
 
     async def send_turn_complete(self, data: TurnCompleteData) -> None:
-        self._ensure_connected()
-        await self.websocket.send_json({"type": "turn_complete", "data": data.model_dump(mode="json")})
+        await self._send_json("turn_complete", data)
 
     async def send_voice_activity(self, data: VoiceActivityData) -> None:
-        self._ensure_connected()
-        await self.websocket.send_json({"type": "voice_activity", "data": data.model_dump(mode="json")})
+        await self._send_json("voice_activity", data)
 
     async def send_event(self, data: EventData) -> None:
-        self._ensure_connected()
-        await self.websocket.send_json({"type": "event", "data": data.model_dump(mode="json")})
+        await self._send_json("event", data)
+
+    async def send_turn_state(self, data: TurnStateData) -> None:
+        await self._send_json("turn_state", data)
+
+    async def send_usage(self, data: UsageData) -> None:
+        await self._send_json("usage", data)

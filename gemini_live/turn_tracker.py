@@ -11,19 +11,11 @@ timer mid-utterance.
 
 from __future__ import annotations
 
-from enum import Enum
 from typing import Awaitable, Callable, Optional
 
+from .models import ConversationState
 from .timer import Timer
 from .logger import SessionLogger
-
-
-class ConversationState(Enum):
-    INITIAL = "initial"
-    USER_TALKING = "user_talking"
-    MODEL_TALKING = "model_talking"
-    WAITING_FOR_MODEL = "waiting_for_model"
-    WAITING_FOR_USER = "waiting_for_user"
 
 
 OnStateChange = Callable[[ConversationState, ConversationState], Awaitable[None]]

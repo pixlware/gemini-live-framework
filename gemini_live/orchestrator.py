@@ -18,6 +18,8 @@ from .models import (
     ToolCallData,
     TranscriptData,
     TurnCompleteData,
+    TurnStateData,
+    UsageData,
     UsageMetadataData,
     VoiceActivityData,
 )
@@ -339,8 +341,17 @@ class Orchestrator:
             self.metric_tracker.on_user_turn()
         elif new == ConversationState.MODEL_TALKING:
             self.metric_tracker.on_model_turn()
-            if self.metric_tracker._ttfb_samples:
-                ttfb = self.metric_tracker._ttfb_samples[-1]
+            ttfb = self.metric_tracker.consume_last_ttfb()
+
+        try:
+            await self.transport.send_turn_state(
+                TurnStateData(old_state=old, new_state=new, ttfb=ttfb)
+            )
+        except RuntimeError as e:
+            self.logger.debug(
+                "[Orchestrator] Skipped send_turn_state; transport not connected",
+                error=str(e),
+            )
 
         if self.callbacks.on_turn_state_change:
             await self.callbacks.on_turn_state_change(old, new, ttfb)
@@ -434,6 +445,12 @@ class Orchestrator:
 
     async def _on_usage_metadata(self, data: UsageMetadataData) -> None:
         self.metric_tracker.on_usage_metadata(data)
+        await self.transport.send_usage(
+            UsageData(
+                turn_usage=data,
+                total_usage=self.metric_tracker.total_usage.model_copy(),
+            )
+        )
         if self.callbacks.on_usage_metadata:
             await self.callbacks.on_usage_metadata(data)
 

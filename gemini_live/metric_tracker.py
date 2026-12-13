@@ -22,6 +22,7 @@ class MetricTracker:
         self.ended_at: Optional[float] = None
         self._ttfb_samples: list[float] = []
         self._ttfb_start: Optional[float] = None
+        self._last_turn_ttfb: Optional[float] = None
         self._session_logger = logger
 
     @property
@@ -77,16 +78,26 @@ class MetricTracker:
     def on_ttfb_start(self) -> None:
         """Mark the moment the user finishes speaking (start the TTFB clock)."""
         self._ttfb_start = time.monotonic()
+        self._last_turn_ttfb = None
 
     def on_ttfb_end(self) -> None:
         """Record a TTFB sample when the first model audio byte arrives."""
         if self._ttfb_start is not None:
-            self._ttfb_samples.append(time.monotonic() - self._ttfb_start)
+            sample = time.monotonic() - self._ttfb_start
+            self._ttfb_samples.append(sample)
+            self._last_turn_ttfb = sample
             self._ttfb_start = None
 
     def on_ttfb_cancel(self) -> None:
         """Discard a pending TTFB measurement (e.g. on interruption)."""
         self._ttfb_start = None
+        self._last_turn_ttfb = None
+
+    def consume_last_ttfb(self) -> Optional[float]:
+        """Return and clear the most recently recorded TTFB sample."""
+        ttfb = self._last_turn_ttfb
+        self._last_turn_ttfb = None
+        return ttfb
 
     @property
     def avg_ttfb(self) -> Optional[float]:

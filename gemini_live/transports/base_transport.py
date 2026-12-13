@@ -19,6 +19,8 @@ from ..models import (
     TranscriptData,
     VoiceActivityData,
     TurnCompleteData,
+    TurnStateData,
+    UsageData,
 )
 
 from ..logger import SessionLogger
@@ -138,6 +140,12 @@ class BaseTransport(BaseModel, ABC):
 
     async def send_turn_complete(self, data: TurnCompleteData) -> None:
         """Send a turn complete event to the client. No-op by default; override for transports that support turn completion."""
+
+    async def send_turn_state(self, data: TurnStateData) -> None:
+        """Send a turn state transition to the client. No-op by default; override for transports that support turn state."""
+
+    async def send_usage(self, data: UsageData) -> None:
+        """Send token usage metadata to the client. No-op by default; override for transports that support usage reporting."""
 
     async def write_audio(self, data: AudioData) -> None:
         self._ensure_connected()
