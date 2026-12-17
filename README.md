@@ -95,7 +95,7 @@ async def media_stream(websocket: WebSocket) -> None:
     await orchestrator.start()
 ```
 
-Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mono audio plus JSON events (`transcript`, `interruption`, `turn_complete`, `voice_activity`, `turn_state`, `usage`, `event`).
+Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mono audio plus JSON events (`transcript`, `interruption`, `turn_complete`, `voice_activity`, `turn_state`, `usage`, `tool_call`, `tool_complete`, `tool_cancellation`, `event`).
 
 ## Features
 
@@ -123,7 +123,7 @@ Send 16 kHz PCM16 mono audio as binary WebSocket frames; receive 24 kHz PCM16 mo
 
 **Transcription** — Merged or streaming conversation history via `Transcription`, with `on_transcript` callbacks and `TranscriptEntry` records.
 
-**Session metrics** — Turn counts, interruptions, word counts, aggregated Gemini token usage, and per-turn time-to-first-byte (TTFB) via `MetricTracker` (user end-of-speech to first model audio byte).
+**Session metrics** — Turn counts, interruptions, word counts, aggregated Gemini token usage, automatic per-turn and session USD cost calculation via `rate_card.py` (`MODEL_RATE_CARDS`), and per-turn time-to-first-byte (TTFB) via `MetricTracker` (user end-of-speech to first model audio byte).
 
 **Session logging** — `SessionLogger` provides structured logs with bound context (e.g. call ID, Gemini session ID). The `Orchestrator` shares one logger across transport, Gemini session, tools, transcription, recording, metrics, and timers. Optional export to Google Cloud Logging when `CLOUD_LOGGING_ENABLED` is set.
 
@@ -169,7 +169,7 @@ Only four variables matter to get started (full list below).
 <details>
 <summary><b>Custom transport</b></summary>
 
-Subclass `BaseTransport` and implement two methods: `receive_message` (parse raw WebSocket frames into framework `Data`) and `send_audio` (send already-transcoded audio bytes to the client). Optionally override any of `send_text`, `send_transcript`, `send_interruption`, `send_voice_activity`, `send_turn_complete`, `send_turn_state`, `send_usage`, `send_event` — the base class provides no-op defaults.
+Subclass `BaseTransport` and implement two methods: `receive_message` (parse raw WebSocket frames into framework `Data`) and `send_audio` (send already-transcoded audio bytes to the client). Optionally override any of `send_text`, `send_transcript`, `send_interruption`, `send_voice_activity`, `send_turn_complete`, `send_turn_state`, `send_usage`, `send_tool_call`, `send_tool_complete`, `send_tool_cancellation`, `send_event` — the base class provides no-op defaults.
 
 The base `BaseTransport.receive()` method already drives the read loop; you do **not** override it. The framework auto-creates audio transcoders so you always see PCM16 16 kHz inbound and can emit whatever format your client expects outbound — `BaseTransport` defaults to PCM16 at 16 kHz inbound and 24 kHz outbound, so you only override `input_audio_*` / `output_audio_*` (`format`, `sample_rate`, `chunk_size`) when your wire format differs.
 

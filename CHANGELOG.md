@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.6.0 (2026-12-17)
+
+### Added
+- Model rate card and usage cost calculation via `gemini_live.rate_card` (`ModelRateCard`, `MODEL_RATE_CARDS`, `normalize_model_name`, `get_rate_card`, `calculate_usage_cost`), seeded with `gemini-4-live`, `gemini-3.8-live`, and `gemini-3.8-live-extended-thinking` pricing.
+- Nested `cost: UsageCostData` breakdown (`currency`, `prompt_cost`, `prompt_text_cost`, `prompt_audio_cost`, `prompt_video_cost`, `response_cost`, `response_text_cost`, `response_audio_cost`, `response_video_cost`, `thoughts_cost`, `tool_use_prompt_cost`, `cached_content_cost`, `total_cost`) on `UsageMetadataData`, populated automatically per turn in `GeminiLiveSession` and drift-free across sessions in `MetricTracker` (defaults to `0.0` for unmapped models).
+- Optional `model` parameter on `MetricTracker` (passed by `Orchestrator` from `gemini_session.model`) for drift-free cumulative cost calculation from accumulated token counts.
+- First-class tool lifecycle transport handlers `send_tool_call`, `send_tool_complete`, and `send_tool_cancellation` on `BaseTransport` (no-op defaults) and `FastapiTransport` (emitting `tool_call`, `tool_complete`, and `tool_cancellation` JSON frames), wired into `Orchestrator`.
+- Lightweight `ToolCallEventData` (`id`, `name`, `behavior: types.Behavior`) and `ToolCompleteData` (`id`, `name`, `success`) models in `gemini_live.models` so tool `args`, `result`, and raw error strings are never sent over the transport (`send_tool_cancellation` reuses `ToolCallCancellationData`).
+
 ## 0.5.3 (2026-12-13)
 
 ### Added
