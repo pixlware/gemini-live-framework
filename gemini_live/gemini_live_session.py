@@ -29,6 +29,7 @@ from .models import (
 
 from .logger import SessionLogger
 from .base_tool_handler import ToolHandlerResult
+from .rate_card import calculate_usage_cost
 
 class GeminiLiveResponseType(Enum):
     AUDIO = "audio"
@@ -333,24 +334,26 @@ class GeminiLiveSession:
         prompt_video_token_count = 0
 
         for prompt_token in usage.prompt_tokens_details or []:
+            token_count = prompt_token.token_count or 0
             if prompt_token.modality == "TEXT":
-                prompt_text_token_count += prompt_token.token_count
+                prompt_text_token_count += token_count
             elif prompt_token.modality == "AUDIO":
-                prompt_audio_token_count += prompt_token.token_count
+                prompt_audio_token_count += token_count
             elif prompt_token.modality == "VIDEO":
-                prompt_video_token_count += prompt_token.token_count
+                prompt_video_token_count += token_count
 
         response_text_token_count = 0
         response_audio_token_count = 0
         response_video_token_count = 0
 
         for response_token in usage.response_tokens_details or []:
+            token_count = response_token.token_count or 0
             if response_token.modality == "TEXT":
-                response_text_token_count += response_token.token_count
+                response_text_token_count += token_count
             elif response_token.modality == "AUDIO":
-                response_audio_token_count += response_token.token_count
+                response_audio_token_count += token_count
             elif response_token.modality == "VIDEO":
-                response_video_token_count += response_token.token_count
+                response_video_token_count += token_count
 
         data = UsageMetadataData(
             prompt_token_count=usage.prompt_token_count or 0,
@@ -369,6 +372,7 @@ class GeminiLiveSession:
             tool_use_prompt_token_count=usage.tool_use_prompt_token_count or 0,
             cached_content_token_count=usage.cached_content_token_count or 0,
         )
+        data.cost = calculate_usage_cost(data, self.model)
         self.logger.info(
             "[GeminiSession] Usage metadata received",
             data=data.model_dump()

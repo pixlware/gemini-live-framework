@@ -3,12 +3,18 @@
 import time
 from typing import Optional
 
-from .models import UsageMetadataData
+from .models import UsageCostData, UsageMetadataData
 from .logger import SessionLogger
+from .rate_card import COST_PRECISION, calculate_usage_cost
 
 
 class MetricTracker:
-    def __init__(self, logger: Optional[SessionLogger] = None):
+    def __init__(
+        self,
+        logger: Optional[SessionLogger] = None,
+        model: Optional[str] = None,
+    ):
+        self.model: Optional[str] = model
         self.audio_packets_sent: int = 0
         self.audio_packets_received: int = 0
         self.user_turns: int = 0
@@ -120,6 +126,27 @@ class MetricTracker:
         self.total_usage.thoughts_token_count += data.thoughts_token_count
         self.total_usage.tool_use_prompt_token_count += data.tool_use_prompt_token_count
         self.total_usage.cached_content_token_count += data.cached_content_token_count
+
+        if self.model is not None:
+            self.total_usage.cost = calculate_usage_cost(self.total_usage, self.model)
+        else:
+            prev = self.total_usage.cost
+            curr = data.cost
+            self.total_usage.cost = UsageCostData(
+                currency=curr.currency or prev.currency,
+                prompt_cost=round(prev.prompt_cost + curr.prompt_cost, COST_PRECISION),
+                prompt_text_cost=round(prev.prompt_text_cost + curr.prompt_text_cost, COST_PRECISION),
+                prompt_audio_cost=round(prev.prompt_audio_cost + curr.prompt_audio_cost, COST_PRECISION),
+                prompt_video_cost=round(prev.prompt_video_cost + curr.prompt_video_cost, COST_PRECISION),
+                response_cost=round(prev.response_cost + curr.response_cost, COST_PRECISION),
+                response_text_cost=round(prev.response_text_cost + curr.response_text_cost, COST_PRECISION),
+                response_audio_cost=round(prev.response_audio_cost + curr.response_audio_cost, COST_PRECISION),
+                response_video_cost=round(prev.response_video_cost + curr.response_video_cost, COST_PRECISION),
+                thoughts_cost=round(prev.thoughts_cost + curr.thoughts_cost, COST_PRECISION),
+                tool_use_prompt_cost=round(prev.tool_use_prompt_cost + curr.tool_use_prompt_cost, COST_PRECISION),
+                cached_content_cost=round(prev.cached_content_cost + curr.cached_content_cost, COST_PRECISION),
+                total_cost=round(prev.total_cost + curr.total_cost, COST_PRECISION),
+            )
 
     def to_dict(self) -> dict:
         return {

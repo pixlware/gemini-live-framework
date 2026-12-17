@@ -103,7 +103,10 @@ class Orchestrator:
         if self.transcription:
             self.transcription.logger = self.logger
         self.callbacks = callbacks or OrchestratorCallbacks()
-        self.metric_tracker = MetricTracker(logger=self.logger)
+        self.metric_tracker = MetricTracker(
+            logger=self.logger,
+            model=self.gemini_session.model,
+        )
         self._model_vad = ModelVAD(
             on_event=self._on_model_voice_activity,
         )
@@ -448,7 +451,7 @@ class Orchestrator:
         await self.transport.send_usage(
             UsageData(
                 turn_usage=data,
-                total_usage=self.metric_tracker.total_usage.model_copy(),
+                total_usage=self.metric_tracker.total_usage.model_copy(deep=True),
             )
         )
         if self.callbacks.on_usage_metadata:

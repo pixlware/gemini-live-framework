@@ -1,7 +1,7 @@
 import datetime
 from enum import Enum
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from google.genai import types
 
 class AudioFormat(Enum):
@@ -68,6 +68,21 @@ class TranscriptEntry(BaseModel):
     timestamp: datetime.datetime
     interrupted: bool = False
 
+class UsageCostData(Data):
+    currency: str = "USD"
+    prompt_cost: float = 0.0
+    prompt_text_cost: float = 0.0
+    prompt_audio_cost: float = 0.0
+    prompt_video_cost: float = 0.0
+    response_cost: float = 0.0
+    response_text_cost: float = 0.0
+    response_audio_cost: float = 0.0
+    response_video_cost: float = 0.0
+    thoughts_cost: float = 0.0
+    tool_use_prompt_cost: float = 0.0
+    cached_content_cost: float = 0.0
+    total_cost: float = 0.0
+
 class UsageMetadataData(Data):
     prompt_token_count: int = 0
     prompt_text_token_count: int = 0
@@ -81,6 +96,7 @@ class UsageMetadataData(Data):
     thoughts_token_count: int = 0
     tool_use_prompt_token_count: int = 0
     cached_content_token_count: int = 0
+    cost: UsageCostData = Field(default_factory=UsageCostData)
 
 
 class TurnStateData(Data):
