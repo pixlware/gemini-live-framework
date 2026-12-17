@@ -10,6 +10,9 @@ from ..models import (
     EventData,
     InterruptionData,
     TextData,
+    ToolCallCancellationData,
+    ToolCallEventData,
+    ToolCompleteData,
     TranscriptData,
     TurnCompleteData,
     TurnStateData,
@@ -58,3 +61,12 @@ class FastapiTransport(BaseTransport):
 
     async def send_usage(self, data: UsageData) -> None:
         await self._send_json("usage", data)
+
+    async def send_tool_call(self, data: ToolCallEventData) -> None:
+        await self._send_json("tool_call", data)
+
+    async def send_tool_complete(self, data: ToolCompleteData) -> None:
+        await self._send_json("tool_complete", data)
+
+    async def send_tool_cancellation(self, data: ToolCallCancellationData) -> None:
+        await self._send_json("tool_cancellation", data)

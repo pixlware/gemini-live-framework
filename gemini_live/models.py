@@ -54,6 +54,16 @@ class ToolCallData(Data):
     name: str
     args: dict
 
+class ToolCallEventData(Data):
+    id: str
+    name: str
+    behavior: types.Behavior = types.Behavior.UNSPECIFIED
+
+class ToolCompleteData(Data):
+    id: str
+    name: str
+    success: bool = True
+
 class ToolCallCancellationData(Data):
     ids: list[str]
 

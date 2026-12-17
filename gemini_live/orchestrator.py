@@ -16,6 +16,8 @@ from .models import (
     Role,
     ToolCallCancellationData,
     ToolCallData,
+    ToolCallEventData,
+    ToolCompleteData,
     TranscriptData,
     TurnCompleteData,
     TurnStateData,
@@ -440,8 +442,20 @@ class Orchestrator:
         self.metric_tracker.on_tool_call()
         if self.tool_handler:
             config = self.tool_handler._get_tool_config(data.name)
-            if config and config.blocking:
+            if config is None:
+                behavior = types.Behavior.UNSPECIFIED
+            elif config.blocking:
+                behavior = types.Behavior.BLOCKING
                 self._current_turn_tool_ids.append(data.id)
+            else:
+                behavior = types.Behavior.NON_BLOCKING
+            await self.transport.send_tool_call(
+                ToolCallEventData(
+                    id=data.id,
+                    name=data.name,
+                    behavior=behavior,
+                )
+            )
             self._dispatch_tool_call(data)
         else:
             self.logger.warning("[Orchestrator] Tool call received but no handler registered")
@@ -471,6 +485,8 @@ class Orchestrator:
             await self._flush_batch()
 
         if self.tool_handler:
+            if data.ids:
+                await self.transport.send_tool_cancellation(data)
             await self.tool_handler.handle_cancellation(data.ids)
         else:
             self.logger.warning("[Orchestrator] Tool cancellation received but no handler registered")
@@ -513,6 +529,7 @@ class Orchestrator:
             )
             if self._batch_tool_ids and len(self._pending_batch) >= len(self._batch_tool_ids):
                 await self._flush_batch()
+            await self._emit_tool_complete(result)
             return
 
         # This result is answered outside the batch: a non-blocking
@@ -542,9 +559,32 @@ class Orchestrator:
                 tool_id=result.tool_id,
             )
 
+        await self._emit_tool_complete(result)
+
         # A batch that was waiting only on this ID can now flush.
         if self._batch_tool_ids and len(self._pending_batch) >= len(self._batch_tool_ids):
             await self._flush_batch()
+
+    async def _emit_tool_complete(self, result: ToolHandlerResult) -> None:
+        """Notify the transport that a tool finished executing."""
+        success = not (
+            isinstance(result.result, dict) and result.result.get("success") is False
+        )
+        try:
+            await self.transport.send_tool_complete(
+                ToolCompleteData(
+                    id=result.tool_id,
+                    name=result.tool_name,
+                    success=success,
+                )
+            )
+        except RuntimeError as e:
+            self.logger.debug(
+                "[Orchestrator] Skipped send_tool_complete; transport not connected",
+                error=str(e),
+                tool_name=result.tool_name,
+                tool_id=result.tool_id,
+            )
 
     async def _flush_batch(self) -> None:
         """Send all buffered blocking tool responses as a single batched FunctionResponse."""

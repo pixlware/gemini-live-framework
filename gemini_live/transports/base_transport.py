@@ -16,6 +16,9 @@ from ..models import (
     EventData,
     TextData,
     InterruptionData,
+    ToolCallCancellationData,
+    ToolCallEventData,
+    ToolCompleteData,
     TranscriptData,
     VoiceActivityData,
     TurnCompleteData,
@@ -146,6 +149,15 @@ class BaseTransport(BaseModel, ABC):
 
     async def send_usage(self, data: UsageData) -> None:
         """Send token usage metadata to the client. No-op by default; override for transports that support usage reporting."""
+
+    async def send_tool_call(self, data: ToolCallEventData) -> None:
+        """Send a tool call notification to the client. No-op by default; override for transports that support tool events."""
+
+    async def send_tool_complete(self, data: ToolCompleteData) -> None:
+        """Send a tool completion notification to the client. No-op by default; override for transports that support tool events."""
+
+    async def send_tool_cancellation(self, data: ToolCallCancellationData) -> None:
+        """Send a tool cancellation notification to the client. No-op by default; override for transports that support tool events."""
 
     async def write_audio(self, data: AudioData) -> None:
         self._ensure_connected()
